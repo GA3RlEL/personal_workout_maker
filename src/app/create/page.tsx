@@ -1,19 +1,20 @@
 "use client";
 
 import AppShell from "@/components/AppShell";
+import BodySilhouette, { MuscleGroup } from "@/components/BodySilhouette";
 import { Sparkles, Plus, ChevronDown, X } from "lucide-react";
 import { useState } from "react";
 
-const muscleGroups = [
+const muscleGroups: MuscleGroup[] = [
   "Chest", "Back", "Shoulders", "Biceps", "Triceps", "Legs", "Core", "Glutes",
 ];
 
 export default function CreatePage() {
   const [name, setName] = useState("");
-  const [selected, setSelected] = useState<string[]>([]);
+  const [selected, setSelected] = useState<MuscleGroup[]>([]);
   const [aiMode, setAiMode] = useState(false);
 
-  const toggle = (g: string) =>
+  const toggle = (g: MuscleGroup) =>
     setSelected((prev) =>
       prev.includes(g) ? prev.filter((x) => x !== g) : [...prev, g]
     );
@@ -52,37 +53,44 @@ export default function CreatePage() {
         {aiMode ? (
           /* AI Mode */
           <div className="flex flex-col gap-5">
-            <div>
-              <label className="text-xs text-[#555] uppercase tracking-widest font-medium block mb-2">
-                Describe your goal
-              </label>
-              <textarea
-                rows={4}
-                placeholder="e.g. Build a 45-minute push workout focused on chest and shoulders, intermediate level..."
-                className="w-full bg-[#111] border border-[#222] rounded-2xl px-4 py-3.5 text-sm text-white placeholder:text-[#333] outline-none resize-none focus:border-[#444] transition-colors"
-              />
+            {/* Description + silhouette side by side */}
+            <div className="flex gap-3 items-start">
+              {/* Left: textarea */}
+              <div className="flex-1 min-w-0">
+                <label className="text-xs text-[#555] uppercase tracking-widest font-medium block mb-2">
+                  Describe your goal
+                </label>
+                <textarea
+                  rows={5}
+                  placeholder={"e.g. 45-min push day, intermediate, focused on upper body..."}
+                  className="w-full bg-[#111] border border-[#222] rounded-2xl px-4 py-3.5 text-sm text-white placeholder:text-[#333] outline-none resize-none focus:border-[#444] transition-colors"
+                />
+              </div>
+
+              {/* Right: body silhouette */}
+              <div className="w-[130px] flex-shrink-0">
+                <label className="text-xs text-[#555] uppercase tracking-widest font-medium block mb-2">
+                  Muscles
+                </label>
+                <BodySilhouette selected={selected} onToggle={toggle} />
+              </div>
             </div>
 
-            <div>
-              <label className="text-xs text-[#555] uppercase tracking-widest font-medium block mb-2">
-                Muscle groups
-              </label>
+            {/* Selected muscles chips */}
+            {selected.length > 0 && (
               <div className="flex flex-wrap gap-2">
-                {muscleGroups.map((g) => (
+                {selected.map((g) => (
                   <button
                     key={g}
                     onClick={() => toggle(g)}
-                    className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors border ${
-                      selected.includes(g)
-                        ? "bg-white text-black border-white"
-                        : "border-[#222] text-[#555] hover:border-[#444]"
-                    }`}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-white text-black"
                   >
                     {g}
+                    <X size={11} />
                   </button>
                 ))}
               </div>
-            </div>
+            )}
 
             <div className="flex gap-3">
               <div className="flex-1">
