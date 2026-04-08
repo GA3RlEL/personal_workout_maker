@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { ChevronRight, ChevronLeft, Armchair, Footprints, Bike, Dumbbell, TrendingDown, Minus, TrendingUp } from "lucide-react";
+import { supabase } from "@/lib/supabase";
 
 const TOTAL_STEPS = 4;
 
@@ -10,6 +12,8 @@ type Goal = "lose" | "maintain" | "gain";
 type Gender = "male" | "female" | "other";
 
 interface FormData {
+  firstName: string;
+  lastName: string;
   age: string;
   gender: Gender | "";
   weightKg: string;
@@ -32,8 +36,13 @@ const goalOptions: { value: Goal; label: string; sub: string; icon: React.ReactN
 ];
 
 export default function OnboardingPage() {
+  const router = useRouter();
   const [step, setStep] = useState(1);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [form, setForm] = useState<FormData>({
+    firstName: "",
+    lastName: "",
     age: "",
     gender: "",
     weightKg: "",
@@ -57,6 +66,37 @@ export default function OnboardingPage() {
     "How active are you day to day?",
     "What are you training for?",
   ];
+
+  const handleFinish = async () => {
+    setError(null);
+    setLoading(true);
+
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) { router.push("/login"); return; }
+
+      const { error } = await supabase.from("profiles").update({
+        first_name: form.firstName.trim() || null,
+        last_name: form.lastName.trim() || null,
+        age: Number(form.age),
+        gender: form.gender || null,
+        weight_kg: Number(form.weightKg),
+        height_cm: Number(form.heightCm),
+        activity_level: form.activity || null,
+        goal: form.goal || null,
+        onboarding_completed: true,
+      }).eq("id", user.id);
+
+      if (error) {
+        setError("Failed to save your data. Please try again.");
+        return;
+      }
+
+      router.push("/");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const canContinue = () => {
     if (step === 1) return form.age !== "" && form.gender !== "";
@@ -98,6 +138,29 @@ export default function OnboardingPage() {
       <div className="flex-1 flex flex-col gap-4">
         {step === 1 && (
           <>
+            <div className="flex gap-3">
+              <div className="flex flex-col gap-1 flex-1">
+                <label className="text-xs text-[#555] uppercase tracking-widest font-medium">First name</label>
+                <input
+                  type="text"
+                  placeholder="John"
+                  value={form.firstName}
+                  onChange={(e) => set("firstName", e.target.value)}
+                  className="bg-[#111] border border-[#222] rounded-xl px-4 py-3 text-white text-sm placeholder:text-[#555] focus:outline-none focus:border-[#444] transition-colors"
+                />
+              </div>
+              <div className="flex flex-col gap-1 flex-1">
+                <label className="text-xs text-[#555] uppercase tracking-widest font-medium">Last name</label>
+                <input
+                  type="text"
+                  placeholder="Doe"
+                  value={form.lastName}
+                  onChange={(e) => set("lastName", e.target.value)}
+                  className="bg-[#111] border border-[#222] rounded-xl px-4 py-3 text-white text-sm placeholder:text-[#555] focus:outline-none focus:border-[#444] transition-colors"
+                />
+              </div>
+            </div>
+
             <div className="flex flex-col gap-1">
               <label className="text-xs text-[#555] uppercase tracking-widest font-medium">Age</label>
               <input
@@ -234,15 +297,24 @@ export default function OnboardingPage() {
         )}
       </div>
 
+      {/* Error */}
+      {error && (
+        <div className="mt-4 px-4 py-3 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 text-sm">
+          {error}
+        </div>
+      )}
+
       {/* CTA */}
-      <div className="mt-8">
+      <div className="mt-4">
         <button
-          onClick={step < TOTAL_STEPS ? next : undefined}
-          disabled={!canContinue()}
+          onClick={step < TOTAL_STEPS ? next : handleFinish}
+          disabled={!canContinue() || loading}
           className="w-full bg-white text-black font-semibold py-4 rounded-2xl hover:bg-neutral-200 transition-colors disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center gap-2"
         >
           {step < TOTAL_STEPS ? (
             <>Continue <ChevronRight className="w-4 h-4" /></>
+          ) : loading ? (
+            "Saving…"
           ) : (
             "Let's go"
           )}
