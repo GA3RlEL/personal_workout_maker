@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { ChevronRight, ChevronLeft, Armchair, Footprints, Bike, Dumbbell, TrendingDown, Minus, TrendingUp } from "lucide-react";
+import { supabase } from "@/lib/supabase";
 
 const TOTAL_STEPS = 4;
 
@@ -32,7 +34,9 @@ const goalOptions: { value: Goal; label: string; sub: string; icon: React.ReactN
 ];
 
 export default function OnboardingPage() {
+  const router = useRouter();
   const [step, setStep] = useState(1);
+  const [loading, setLoading] = useState(false);
   const [form, setForm] = useState<FormData>({
     age: "",
     gender: "",
@@ -57,6 +61,24 @@ export default function OnboardingPage() {
     "How active are you day to day?",
     "What are you training for?",
   ];
+
+  const handleFinish = async () => {
+    setLoading(true);
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) { router.push("/login"); return; }
+
+    await supabase.from("profiles").update({
+      age: Number(form.age),
+      gender: form.gender || null,
+      weight_kg: Number(form.weightKg),
+      height_cm: Number(form.heightCm),
+      activity_level: form.activity || null,
+      goal: form.goal || null,
+      onboarding_completed: true,
+    }).eq("id", user.id);
+
+    router.push("/");
+  };
 
   const canContinue = () => {
     if (step === 1) return form.age !== "" && form.gender !== "";
@@ -237,12 +259,14 @@ export default function OnboardingPage() {
       {/* CTA */}
       <div className="mt-8">
         <button
-          onClick={step < TOTAL_STEPS ? next : undefined}
-          disabled={!canContinue()}
+          onClick={step < TOTAL_STEPS ? next : handleFinish}
+          disabled={!canContinue() || loading}
           className="w-full bg-white text-black font-semibold py-4 rounded-2xl hover:bg-neutral-200 transition-colors disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center gap-2"
         >
           {step < TOTAL_STEPS ? (
             <>Continue <ChevronRight className="w-4 h-4" /></>
+          ) : loading ? (
+            "Saving…"
           ) : (
             "Let's go"
           )}
