@@ -10,14 +10,14 @@ type Tab = "login" | "register";
 export default function LoginPage() {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>("login");
-  const [showPassword, setShowPassword] = useState(false);
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
+  const [showRegisterPassword, setShowRegisterPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const [loginForm, setLoginForm] = useState({ email: "", password: "" });
   const [registerForm, setRegisterForm] = useState({
-    name: "",
     email: "",
     password: "",
     confirm: "",
@@ -28,25 +28,27 @@ export default function LoginPage() {
     setError(null);
     setLoading(true);
 
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email: loginForm.email,
-      password: loginForm.password,
-    });
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: loginForm.email,
+        password: loginForm.password,
+      });
 
-    if (error) {
-      setError(error.message);
+      if (error) {
+        setError(error.message);
+        return;
+      }
+
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("onboarding_completed")
+        .eq("id", data.user.id)
+        .single();
+
+      router.push(profile?.onboarding_completed ? "/" : "/onboarding");
+    } finally {
       setLoading(false);
-      return;
     }
-
-    // Check if onboarding is completed
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("onboarding_completed")
-      .eq("id", data.user.id)
-      .single();
-
-    router.push(profile?.onboarding_completed ? "/" : "/onboarding");
   };
 
   const handleRegister = async (e: React.FormEvent) => {
@@ -64,30 +66,21 @@ export default function LoginPage() {
 
     setLoading(true);
 
-    const { data, error } = await supabase.auth.signUp({
-      email: registerForm.email,
-      password: registerForm.password,
-    });
+    try {
+      const { error } = await supabase.auth.signUp({
+        email: registerForm.email,
+        password: registerForm.password,
+      });
 
-    if (error) {
-      setError(error.message);
+      if (error) {
+        setError(error.message);
+        return;
+      }
+
+      router.push("/onboarding");
+    } finally {
       setLoading(false);
-      return;
     }
-
-    // Save name into profile
-    if (data.user && registerForm.name.trim()) {
-      const parts = registerForm.name.trim().split(" ");
-      await supabase
-        .from("profiles")
-        .update({
-          first_name: parts[0] ?? null,
-          last_name: parts.slice(1).join(" ") || null,
-        })
-        .eq("id", data.user.id);
-    }
-
-    router.push("/onboarding");
   };
 
   return (
@@ -148,7 +141,7 @@ export default function LoginPage() {
               <label className="text-xs text-[#555] uppercase tracking-widest font-medium">Password</label>
               <div className="relative">
                 <input
-                  type={showPassword ? "text" : "password"}
+                  type={showLoginPassword ? "text" : "password"}
                   placeholder="••••••••"
                   value={loginForm.password}
                   onChange={(e) => setLoginForm((f) => ({ ...f, password: e.target.value }))}
@@ -157,10 +150,10 @@ export default function LoginPage() {
                 />
                 <button
                   type="button"
-                  onClick={() => setShowPassword((v) => !v)}
+                  onClick={() => setShowLoginPassword((v) => !v)}
                   className="absolute right-4 top-1/2 -translate-y-1/2 text-[#555] hover:text-white transition-colors"
                 >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  {showLoginPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
             </div>
@@ -183,17 +176,6 @@ export default function LoginPage() {
         ) : (
           <form className="flex flex-col gap-4" onSubmit={handleRegister}>
             <div className="flex flex-col gap-1">
-              <label className="text-xs text-[#555] uppercase tracking-widest font-medium">Name</label>
-              <input
-                type="text"
-                placeholder="John Doe"
-                value={registerForm.name}
-                onChange={(e) => setRegisterForm((f) => ({ ...f, name: e.target.value }))}
-                className="bg-[#0a0a0a] border border-[#222] rounded-xl px-4 py-3 text-white text-sm placeholder:text-[#555] focus:outline-none focus:border-[#444] transition-colors"
-              />
-            </div>
-
-            <div className="flex flex-col gap-1">
               <label className="text-xs text-[#555] uppercase tracking-widest font-medium">Email</label>
               <input
                 type="email"
@@ -209,7 +191,7 @@ export default function LoginPage() {
               <label className="text-xs text-[#555] uppercase tracking-widest font-medium">Password</label>
               <div className="relative">
                 <input
-                  type={showPassword ? "text" : "password"}
+                  type={showRegisterPassword ? "text" : "password"}
                   placeholder="Min. 8 characters"
                   value={registerForm.password}
                   onChange={(e) => setRegisterForm((f) => ({ ...f, password: e.target.value }))}
@@ -218,10 +200,10 @@ export default function LoginPage() {
                 />
                 <button
                   type="button"
-                  onClick={() => setShowPassword((v) => !v)}
+                  onClick={() => setShowRegisterPassword((v) => !v)}
                   className="absolute right-4 top-1/2 -translate-y-1/2 text-[#555] hover:text-white transition-colors"
                 >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  {showRegisterPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
             </div>
