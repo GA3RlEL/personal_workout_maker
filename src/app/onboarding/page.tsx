@@ -98,9 +98,18 @@ export default function OnboardingPage() {
     }
   };
 
+  const fieldError = (field: "age" | "weightKg" | "heightCm"): string | null => {
+    const v = Number(form[field]);
+    if (form[field] === "") return null;
+    if (field === "age" && (v < 1 || v > 120)) return "Enter a valid age (1–120)";
+    if (field === "weightKg" && (v < 20 || v > 500)) return "Enter a valid weight (20–500 kg)";
+    if (field === "heightCm" && (v < 50 || v > 300)) return "Enter a valid height (50–300 cm)";
+    return null;
+  };
+
   const canContinue = () => {
-    if (step === 1) return form.age !== "" && form.gender !== "";
-    if (step === 2) return form.weightKg !== "" && form.heightCm !== "";
+    if (step === 1) return form.firstName.trim() !== "" && Number(form.age) >= 1 && Number(form.age) <= 120 && form.gender !== "";
+    if (step === 2) return Number(form.weightKg) >= 20 && Number(form.weightKg) <= 500 && Number(form.heightCm) >= 50 && Number(form.heightCm) <= 300;
     if (step === 3) return form.activity !== "";
     if (step === 4) return form.goal !== "";
     return false;
@@ -140,7 +149,7 @@ export default function OnboardingPage() {
           <>
             <div className="flex gap-3">
               <div className="flex flex-col gap-1 flex-1">
-                <label className="text-xs text-[#555] uppercase tracking-widest font-medium">First name</label>
+                <label className="text-xs text-[#555] uppercase tracking-widest font-medium">First name <span className="text-red-400">*</span></label>
                 <input
                   type="text"
                   placeholder="John"
@@ -162,19 +171,20 @@ export default function OnboardingPage() {
             </div>
 
             <div className="flex flex-col gap-1">
-              <label className="text-xs text-[#555] uppercase tracking-widest font-medium">Age</label>
+              <label className="text-xs text-[#555] uppercase tracking-widest font-medium">Age <span className="text-red-400">*</span></label>
               <input
                 type="number"
                 inputMode="numeric"
                 placeholder="e.g. 25"
                 value={form.age}
                 onChange={(e) => set("age", e.target.value)}
-                className="bg-[#111] border border-[#222] rounded-xl px-4 py-3 text-white text-sm placeholder:text-[#555] focus:outline-none focus:border-[#444] transition-colors"
+                className={`bg-[#111] border rounded-xl px-4 py-3 text-white text-sm placeholder:text-[#555] focus:outline-none transition-colors ${fieldError("age") ? "border-red-500/60 focus:border-red-500" : "border-[#222] focus:border-[#444]"}`}
               />
+              {fieldError("age") && <p className="text-xs text-red-400 mt-0.5">{fieldError("age")}</p>}
             </div>
 
             <div className="flex flex-col gap-2">
-              <label className="text-xs text-[#555] uppercase tracking-widest font-medium">Gender</label>
+              <label className="text-xs text-[#555] uppercase tracking-widest font-medium">Gender <span className="text-red-400">*</span></label>
               <div className="flex gap-3">
                 {(["male", "female", "other"] as Gender[]).map((g) => (
                   <button
@@ -197,7 +207,7 @@ export default function OnboardingPage() {
         {step === 2 && (
           <>
             <div className="flex flex-col gap-1">
-              <label className="text-xs text-[#555] uppercase tracking-widest font-medium">Weight (kg)</label>
+              <label className="text-xs text-[#555] uppercase tracking-widest font-medium">Weight (kg) <span className="text-red-400">*</span></label>
               <div className="relative">
                 <input
                   type="number"
@@ -205,14 +215,15 @@ export default function OnboardingPage() {
                   placeholder="e.g. 75"
                   value={form.weightKg}
                   onChange={(e) => set("weightKg", e.target.value)}
-                  className="w-full bg-[#111] border border-[#222] rounded-xl px-4 py-3 pr-14 text-white text-sm placeholder:text-[#555] focus:outline-none focus:border-[#444] transition-colors"
+                  className={`w-full bg-[#111] border rounded-xl px-4 py-3 pr-14 text-white text-sm placeholder:text-[#555] focus:outline-none transition-colors ${fieldError("weightKg") ? "border-red-500/60 focus:border-red-500" : "border-[#222] focus:border-[#444]"}`}
                 />
                 <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[#555] text-sm">kg</span>
               </div>
+              {fieldError("weightKg") && <p className="text-xs text-red-400 mt-0.5">{fieldError("weightKg")}</p>}
             </div>
 
             <div className="flex flex-col gap-1">
-              <label className="text-xs text-[#555] uppercase tracking-widest font-medium">Height (cm)</label>
+              <label className="text-xs text-[#555] uppercase tracking-widest font-medium">Height (cm) <span className="text-red-400">*</span></label>
               <div className="relative">
                 <input
                   type="number"
@@ -220,10 +231,11 @@ export default function OnboardingPage() {
                   placeholder="e.g. 178"
                   value={form.heightCm}
                   onChange={(e) => set("heightCm", e.target.value)}
-                  className="w-full bg-[#111] border border-[#222] rounded-xl px-4 py-3 pr-14 text-white text-sm placeholder:text-[#555] focus:outline-none focus:border-[#444] transition-colors"
+                  className={`w-full bg-[#111] border rounded-xl px-4 py-3 pr-14 text-white text-sm placeholder:text-[#555] focus:outline-none transition-colors ${fieldError("heightCm") ? "border-red-500/60 focus:border-red-500" : "border-[#222] focus:border-[#444]"}`}
                 />
                 <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[#555] text-sm">cm</span>
               </div>
+              {fieldError("heightCm") && <p className="text-xs text-red-400 mt-0.5">{fieldError("heightCm")}</p>}
             </div>
 
             {form.weightKg && form.heightCm && (
