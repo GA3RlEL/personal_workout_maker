@@ -39,13 +39,7 @@ export default function LoginPage() {
         return;
       }
 
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("onboarding_completed")
-        .eq("id", data.user.id)
-        .single();
-
-      router.push(profile?.onboarding_completed ? "/" : "/onboarding");
+      router.push("/");
     } finally {
       setLoading(false);
     }
