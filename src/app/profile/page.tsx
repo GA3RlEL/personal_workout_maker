@@ -1,5 +1,19 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import AppShell from "@/components/AppShell";
 import { ChevronRight, Bell, Shield, Moon, HelpCircle, LogOut } from "lucide-react";
+import { supabase } from "@/lib/supabase";
+import type { Database } from "@/lib/database.types";
+
+type Profile = Database["public"]["Tables"]["profiles"]["Row"];
+
+const goalLabel: Record<string, string> = {
+  lose: "Lose weight",
+  maintain: "Maintain",
+  gain: "Build muscle",
+};
 
 const menuSections = [
   {
@@ -18,24 +32,72 @@ const menuSections = [
   },
 ];
 
-const profileStats = [
-  { label: "Height", value: "182 cm" },
-  { label: "Weight", value: "80 kg" },
-  { label: "Goal", value: "Hypertrophy" },
-];
-
 export default function ProfilePage() {
+  const router = useRouter();
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [email, setEmail] = useState<string | null>(null);
+
+  useEffect(() => {
+    const load = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      setEmail(user.email ?? null);
+
+      const { data } = await supabase
+        .from("profiles")
+        .select("*")
+        .eq("id", user.id)
+        .single();
+
+      if (data) setProfile(data);
+    };
+
+    load();
+  }, []);
+
+  const handleSignOut = async () => {
+    await supabase.auth.signOut();
+    router.push("/login");
+  };
+
+  const initials = profile?.first_name
+    ? profile.first_name[0].toUpperCase()
+    : "?";
+
+  const fullName = [profile?.first_name, profile?.last_name]
+    .filter(Boolean)
+    .join(" ") || "—";
+
+  const profileStats = [
+    {
+      label: "Height",
+      value: profile?.height_cm ? `${profile.height_cm} cm` : "—",
+    },
+    {
+      label: "Weight",
+      value: profile?.weight_kg ? `${profile.weight_kg} kg` : "—",
+    },
+    {
+      label: "Goal",
+      value: profile?.goal ? goalLabel[profile.goal] ?? profile.goal : "—",
+    },
+  ];
+
   return (
     <AppShell>
       <div className="px-5 pt-12 pb-4">
         {/* Avatar + name */}
         <div className="flex flex-col items-center mb-10">
           <div className="w-20 h-20 rounded-full bg-[#1a1a1a] border border-[#333] flex items-center justify-center mb-4 text-2xl font-semibold">
-            G
+            {initials}
           </div>
-          <h1 className="text-xl font-semibold">Gabriel</h1>
-          <p className="text-[#555] text-sm mt-0.5">gabriel@example.com</p>
-          <button className="mt-4 px-5 py-2 rounded-full border border-[#333] text-xs font-medium text-[#888] hover:border-[#555] hover:text-white transition-colors">
+          <h1 className="text-xl font-semibold">{fullName}</h1>
+          <p className="text-[#555] text-sm mt-0.5">{email ?? "—"}</p>
+          <button
+            onClick={() => router.push("/edit-profile")}
+            className="mt-4 px-5 py-2 rounded-full border border-[#333] text-xs font-medium text-[#888] hover:border-[#555] hover:text-white transition-colors"
+          >
             Edit profile
           </button>
         </div>
@@ -84,8 +146,11 @@ export default function ProfilePage() {
           </div>
         ))}
 
-        {/* Logout */}
-        <button className="w-full flex items-center justify-center gap-2 py-4 rounded-2xl border border-[#222] text-[#555] hover:text-white hover:border-[#444] transition-colors text-sm font-medium mt-2">
+        {/* Sign out */}
+        <button
+          onClick={handleSignOut}
+          className="w-full flex items-center justify-center gap-2 py-4 rounded-2xl border border-[#222] text-[#555] hover:text-white hover:border-[#444] transition-colors text-sm font-medium mt-2"
+        >
           <LogOut size={15} />
           Sign out
         </button>
