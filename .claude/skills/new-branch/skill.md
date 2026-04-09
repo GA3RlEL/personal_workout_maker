@@ -71,7 +71,9 @@ Use this description to suggest a branch name in the next step.
 After obtaining the task description, save a **project** memory in English summarizing what the user intends to do on this branch.
 
 Use the Write tool to create (or update) a file in the memory directory:
-`CLAUDE_MEMORY_DIR\project_<branch-slug>.md`
+`<CLAUDE_MEMORY_DIR>/project_<branch-slug>.md`
+
+> The memory directory path is specific to your Claude Code installation. On Windows it is typically `C:\Users\<username>\.claude\projects\<encoded-project-path>\memory\`, on macOS/Linux `~/.claude/projects/<encoded-project-path>/memory/`.
 
 Use this frontmatter format:
 
