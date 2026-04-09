@@ -133,8 +133,8 @@ export default function EditProfilePage() {
   if (loading) {
     return (
       <AppShell>
-        <div className="px-5 pt-12 flex items-center justify-center min-h-[60vh]">
-          <p className="text-[#555] text-sm">Loading…</p>
+        <div className="flex items-center justify-center min-h-[60vh]">
+          <div className="w-8 h-8 rounded-full border-2 border-[#333] border-t-white animate-spin" />
         </div>
       </AppShell>
     );

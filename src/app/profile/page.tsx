@@ -36,6 +36,7 @@ export default function ProfilePage() {
   const router = useRouter();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [email, setEmail] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const load = async () => {
@@ -51,6 +52,7 @@ export default function ProfilePage() {
         .single();
 
       if (data) setProfile(data);
+      setLoading(false);
     };
 
     load();
@@ -83,6 +85,16 @@ export default function ProfilePage() {
       value: profile?.goal ? goalLabel[profile.goal] ?? profile.goal : "—",
     },
   ];
+
+  if (loading) {
+    return (
+      <AppShell>
+        <div className="flex items-center justify-center min-h-[60vh]">
+          <div className="w-8 h-8 rounded-full border-2 border-[#333] border-t-white animate-spin" />
+        </div>
+      </AppShell>
+    );
+  }
 
   return (
     <AppShell>
