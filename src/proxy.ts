@@ -7,6 +7,11 @@ const ONBOARDING_PATH = "/onboarding";
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
+  // API routes handle their own auth — skip middleware
+  if (pathname.startsWith("/api/")) {
+    return NextResponse.next({ request });
+  }
+
   const response = NextResponse.next({ request });
   const supabase = createMiddlewareClient(request, response);
 
