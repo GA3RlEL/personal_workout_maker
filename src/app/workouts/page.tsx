@@ -1,39 +1,83 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import AppShell from "@/components/AppShell";
 import { Dumbbell, Clock, ChevronRight, Zap } from "lucide-react";
+import { supabase } from "@/lib/supabase";
+import type { Database } from "@/lib/database.types";
 
-const programs = [
-  {
-    name: "PPL — 6 Day Split",
-    tag: "Hypertrophy",
-    days: 6,
-    weeks: 8,
-    active: true,
-  },
-  {
-    name: "Upper / Lower",
-    tag: "Strength",
-    days: 4,
-    weeks: 12,
-    active: false,
-  },
-];
+type Program = Database["public"]["Tables"]["programs"]["Row"];
 
-const allWorkouts = [
-  { name: "Push Day A", exercises: 6, duration: "~45 min", category: "Push" },
-  { name: "Pull Day A", exercises: 7, duration: "~50 min", category: "Pull" },
-  { name: "Leg Day A", exercises: 8, duration: "~60 min", category: "Legs" },
-  { name: "Push Day B", exercises: 6, duration: "~40 min", category: "Push" },
-  { name: "Pull Day B", exercises: 6, duration: "~45 min", category: "Pull" },
-  { name: "Leg Day B", exercises: 7, duration: "~55 min", category: "Legs" },
-];
+type WorkoutTemplate = Database["public"]["Tables"]["workout_templates"]["Row"] & {
+  template_exercises: { count: number }[];
+};
 
-const categoryColors: Record<string, string> = {
-  Push: "text-white bg-white/10",
-  Pull: "text-white bg-white/10",
-  Legs: "text-white bg-white/10",
+const categoryLabel: Record<string, string> = {
+  push: "Push",
+  pull: "Pull",
+  legs: "Legs",
+  upper: "Upper",
+  lower: "Lower",
+  full_body: "Full Body",
+  cardio: "Cardio",
+  other: "Other",
+};
+
+const tagLabel: Record<string, string> = {
+  hypertrophy: "Hypertrophy",
+  strength: "Strength",
+  endurance: "Endurance",
+  weight_loss: "Weight Loss",
+  maintenance: "Maintenance",
+  other: "Other",
 };
 
 export default function WorkoutsPage() {
+  const [loading, setLoading] = useState(true);
+  const [activeProgram, setActiveProgram] = useState<Program | null>(null);
+  const [templates, setTemplates] = useState<WorkoutTemplate[]>([]);
+
+  useEffect(() => {
+    const load = async () => {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) return;
+
+      const [programRes, templatesRes] = await Promise.all([
+        supabase
+          .from("programs")
+          .select("*")
+          .eq("user_id", user.id)
+          .eq("is_active", true)
+          .maybeSingle(),
+
+        supabase
+          .from("workout_templates")
+          .select("*, template_exercises(count)")
+          .eq("user_id", user.id)
+          .order("created_at", { ascending: false }),
+      ]);
+
+      if (programRes.data) setActiveProgram(programRes.data);
+      if (templatesRes.data) setTemplates(templatesRes.data as WorkoutTemplate[]);
+
+      setLoading(false);
+    };
+
+    load();
+  }, []);
+
+  if (loading) {
+    return (
+      <AppShell>
+        <div className="flex items-center justify-center min-h-[60vh]">
+          <div className="w-8 h-8 rounded-full border-2 border-[#333] border-t-white animate-spin" />
+        </div>
+      </AppShell>
+    );
+  }
+
   return (
     <AppShell>
       <div className="px-5 pt-12 pb-4">
@@ -44,40 +88,49 @@ export default function WorkoutsPage() {
           <h2 className="text-xs text-[#555] uppercase tracking-widest mb-3 font-medium">
             Active Program
           </h2>
-          {programs
-            .filter((p) => p.active)
-            .map((p) => (
-              <div
-                key={p.name}
-                className="bg-[#111] border border-[#333] rounded-2xl p-5 relative overflow-hidden"
-              >
-                {/* subtle glow */}
-                <div className="absolute top-0 right-0 w-32 h-32 bg-white/[0.03] rounded-full -translate-y-1/2 translate-x-1/2" />
-                <div className="flex items-start justify-between mb-4">
-                  <div>
-                    <div className="flex items-center gap-2 mb-1">
-                      <Zap size={12} className="text-white" />
-                      <span className="text-[10px] text-white uppercase tracking-widest font-semibold">
-                        Active
-                      </span>
-                    </div>
-                    <p className="font-semibold text-lg">{p.name}</p>
-                    <p className="text-[#555] text-xs mt-0.5">{p.tag}</p>
+          {activeProgram ? (
+            <div className="bg-[#111] border border-[#333] rounded-2xl p-5 relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-white/[0.03] rounded-full -translate-y-1/2 translate-x-1/2" />
+              <div className="flex items-start justify-between mb-4">
+                <div>
+                  <div className="flex items-center gap-2 mb-1">
+                    <Zap size={12} className="text-white" />
+                    <span className="text-[10px] text-white uppercase tracking-widest font-semibold">
+                      Active
+                    </span>
                   </div>
-                  <ChevronRight size={18} className="text-[#444] mt-1" />
+                  <p className="font-semibold text-lg">{activeProgram.name}</p>
+                  <p className="text-[#555] text-xs mt-0.5">
+                    {tagLabel[activeProgram.tag] ?? activeProgram.tag}
+                  </p>
                 </div>
-                <div className="flex gap-4">
-                  <div className="flex items-center gap-1.5">
-                    <Dumbbell size={12} className="text-[#555]" />
-                    <span className="text-xs text-[#888]">{p.days} days/wk</span>
-                  </div>
+                <ChevronRight size={18} className="text-[#444] mt-1" />
+              </div>
+              <div className="flex gap-4">
+                <div className="flex items-center gap-1.5">
+                  <Dumbbell size={12} className="text-[#555]" />
+                  <span className="text-xs text-[#888]">
+                    {activeProgram.days_per_week} days/wk
+                  </span>
+                </div>
+                {activeProgram.duration_weeks && (
                   <div className="flex items-center gap-1.5">
                     <Clock size={12} className="text-[#555]" />
-                    <span className="text-xs text-[#888]">{p.weeks} weeks</span>
+                    <span className="text-xs text-[#888]">
+                      {activeProgram.duration_weeks} weeks
+                    </span>
                   </div>
-                </div>
+                )}
               </div>
-            ))}
+            </div>
+          ) : (
+            <div className="bg-[#111] border border-[#222] rounded-2xl p-5 flex items-center justify-between">
+              <p className="text-[#555] text-sm">No active program</p>
+              <button className="border border-[#333] text-white text-sm font-semibold px-5 py-2.5 rounded-full hover:border-[#555] transition-colors">
+                Browse
+              </button>
+            </div>
+          )}
         </div>
 
         {/* All workouts */}
@@ -85,31 +138,36 @@ export default function WorkoutsPage() {
           <h2 className="text-xs text-[#555] uppercase tracking-widest mb-3 font-medium">
             All Workouts
           </h2>
-          <div className="flex flex-col gap-2">
-            {allWorkouts.map((w) => (
-              <div
-                key={w.name}
-                className="bg-[#111] border border-[#222] rounded-xl px-4 py-3.5 flex items-center justify-between"
-              >
-                <div className="flex items-center gap-3">
-                  <span
-                    className={`text-[10px] font-semibold px-2 py-0.5 rounded-full uppercase tracking-wider ${
-                      categoryColors[w.category]
-                    }`}
-                  >
-                    {w.category}
-                  </span>
-                  <div>
-                    <p className="font-medium text-sm">{w.name}</p>
-                    <p className="text-[#555] text-xs">
-                      {w.exercises} exercises · {w.duration}
-                    </p>
+          {templates.length === 0 ? (
+            <div className="bg-[#111] border border-[#222] rounded-xl px-4 py-5 text-center text-[#555] text-sm">
+              No workouts yet — create your first one!
+            </div>
+          ) : (
+            <div className="flex flex-col gap-2">
+              {templates.map((t) => (
+                <div
+                  key={t.id}
+                  className="bg-[#111] border border-[#222] rounded-xl px-4 py-3.5 flex items-center justify-between"
+                >
+                  <div className="flex items-center gap-3">
+                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full uppercase tracking-wider text-white bg-white/10">
+                      {categoryLabel[t.category] ?? t.category}
+                    </span>
+                    <div>
+                      <p className="font-medium text-sm">{t.name}</p>
+                      <p className="text-[#555] text-xs">
+                        {t.template_exercises?.[0]?.count ?? 0} exercises
+                        {t.estimated_duration_min
+                          ? ` · ~${t.estimated_duration_min} min`
+                          : ""}
+                      </p>
+                    </div>
                   </div>
+                  <ChevronRight size={16} className="text-[#333]" />
                 </div>
-                <ChevronRight size={16} className="text-[#333]" />
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </AppShell>

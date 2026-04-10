@@ -14,6 +14,36 @@ export type Database = {
   }
   public: {
     Tables: {
+      exercises: {
+        Row: {
+          created_at: string
+          equipment: Database["public"]["Enums"]["equipment_type"]
+          id: string
+          muscle_group: Database["public"]["Enums"]["muscle_group_type"]
+          name: string
+          notes: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          equipment?: Database["public"]["Enums"]["equipment_type"]
+          id?: string
+          muscle_group: Database["public"]["Enums"]["muscle_group_type"]
+          name: string
+          notes?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          equipment?: Database["public"]["Enums"]["equipment_type"]
+          id?: string
+          muscle_group?: Database["public"]["Enums"]["muscle_group_type"]
+          name?: string
+          notes?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           activity_level:
@@ -65,6 +95,251 @@ export type Database = {
         }
         Relationships: []
       }
+      program_workouts: {
+        Row: {
+          created_at: string
+          day_order: number
+          id: string
+          program_id: string
+          template_id: string
+        }
+        Insert: {
+          created_at?: string
+          day_order?: number
+          id?: string
+          program_id: string
+          template_id: string
+        }
+        Update: {
+          created_at?: string
+          day_order?: number
+          id?: string
+          program_id?: string
+          template_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "program_workouts_program_id_fkey"
+            columns: ["program_id"]
+            isOneToOne: false
+            referencedRelation: "programs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "program_workouts_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "workout_templates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      programs: {
+        Row: {
+          created_at: string
+          days_per_week: number
+          duration_weeks: number | null
+          id: string
+          is_active: boolean
+          is_public: boolean
+          name: string
+          tag: Database["public"]["Enums"]["program_tag_type"]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          days_per_week?: number
+          duration_weeks?: number | null
+          id?: string
+          is_active?: boolean
+          is_public?: boolean
+          name: string
+          tag?: Database["public"]["Enums"]["program_tag_type"]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          days_per_week?: number
+          duration_weeks?: number | null
+          id?: string
+          is_active?: boolean
+          is_public?: boolean
+          name?: string
+          tag?: Database["public"]["Enums"]["program_tag_type"]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      session_sets: {
+        Row: {
+          exercise_id: string
+          id: string
+          is_pr: boolean
+          logged_at: string
+          reps: number | null
+          session_id: string
+          set_number: number
+          weight_kg: number | null
+        }
+        Insert: {
+          exercise_id: string
+          id?: string
+          is_pr?: boolean
+          logged_at?: string
+          reps?: number | null
+          session_id: string
+          set_number?: number
+          weight_kg?: number | null
+        }
+        Update: {
+          exercise_id?: string
+          id?: string
+          is_pr?: boolean
+          logged_at?: string
+          reps?: number | null
+          session_id?: string
+          set_number?: number
+          weight_kg?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "session_sets_exercise_id_fkey"
+            columns: ["exercise_id"]
+            isOneToOne: false
+            referencedRelation: "exercises"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "session_sets_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "workout_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      template_exercises: {
+        Row: {
+          created_at: string
+          exercise_id: string
+          id: string
+          order_index: number
+          target_reps_max: number
+          target_reps_min: number
+          target_sets: number
+          template_id: string
+        }
+        Insert: {
+          created_at?: string
+          exercise_id: string
+          id?: string
+          order_index?: number
+          target_reps_max?: number
+          target_reps_min?: number
+          target_sets?: number
+          template_id: string
+        }
+        Update: {
+          created_at?: string
+          exercise_id?: string
+          id?: string
+          order_index?: number
+          target_reps_max?: number
+          target_reps_min?: number
+          target_sets?: number
+          template_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "template_exercises_exercise_id_fkey"
+            columns: ["exercise_id"]
+            isOneToOne: false
+            referencedRelation: "exercises"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "template_exercises_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "workout_templates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      workout_sessions: {
+        Row: {
+          finished_at: string | null
+          id: string
+          name: string | null
+          notes: string | null
+          started_at: string
+          template_id: string | null
+          user_id: string
+        }
+        Insert: {
+          finished_at?: string | null
+          id?: string
+          name?: string | null
+          notes?: string | null
+          started_at?: string
+          template_id?: string | null
+          user_id: string
+        }
+        Update: {
+          finished_at?: string | null
+          id?: string
+          name?: string | null
+          notes?: string | null
+          started_at?: string
+          template_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workout_sessions_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "workout_templates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      workout_templates: {
+        Row: {
+          category: Database["public"]["Enums"]["workout_category_type"]
+          created_at: string
+          estimated_duration_min: number | null
+          id: string
+          is_public: boolean
+          name: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          category?: Database["public"]["Enums"]["workout_category_type"]
+          created_at?: string
+          estimated_duration_min?: number | null
+          id?: string
+          is_public?: boolean
+          name: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          category?: Database["public"]["Enums"]["workout_category_type"]
+          created_at?: string
+          estimated_duration_min?: number | null
+          id?: string
+          is_public?: boolean
+          name?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -74,8 +349,42 @@ export type Database = {
     }
     Enums: {
       activity_level_type: "sedentary" | "light" | "moderate" | "active"
+      equipment_type:
+        | "barbell"
+        | "dumbbell"
+        | "cable"
+        | "machine"
+        | "bodyweight"
+        | "other"
       gender_type: "male" | "female" | "other"
       goal_type: "lose" | "maintain" | "gain"
+      muscle_group_type:
+        | "chest"
+        | "back"
+        | "shoulders"
+        | "biceps"
+        | "triceps"
+        | "legs"
+        | "glutes"
+        | "core"
+        | "cardio"
+        | "other"
+      program_tag_type:
+        | "hypertrophy"
+        | "strength"
+        | "endurance"
+        | "weight_loss"
+        | "maintenance"
+        | "other"
+      workout_category_type:
+        | "push"
+        | "pull"
+        | "legs"
+        | "upper"
+        | "lower"
+        | "full_body"
+        | "cardio"
+        | "other"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -197,15 +506,53 @@ export type CompositeTypes<
 }
   ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
   : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
-    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    ? DefaultSchema["CompositeTypes"][CompositeTypeName]
     : never
 
 export const Constants = {
   public: {
     Enums: {
       activity_level_type: ["sedentary", "light", "moderate", "active"],
+      equipment_type: [
+        "barbell",
+        "dumbbell",
+        "cable",
+        "machine",
+        "bodyweight",
+        "other",
+      ],
       gender_type: ["male", "female", "other"],
       goal_type: ["lose", "maintain", "gain"],
+      muscle_group_type: [
+        "chest",
+        "back",
+        "shoulders",
+        "biceps",
+        "triceps",
+        "legs",
+        "glutes",
+        "core",
+        "cardio",
+        "other",
+      ],
+      program_tag_type: [
+        "hypertrophy",
+        "strength",
+        "endurance",
+        "weight_loss",
+        "maintenance",
+        "other",
+      ],
+      workout_category_type: [
+        "push",
+        "pull",
+        "legs",
+        "upper",
+        "lower",
+        "full_body",
+        "cardio",
+        "other",
+      ],
     },
   },
 } as const
