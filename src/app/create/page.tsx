@@ -7,30 +7,12 @@ import BodySilhouette, { MuscleGroup } from "@/components/BodySilhouette";
 import { Sparkles, Plus, ChevronDown, X, Search, Loader } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import type { WgerExercise } from "@/lib/wger";
-import type { Database } from "@/lib/database.types";
-
-type WorkoutCategory = Database["public"]["Enums"]["workout_category_type"];
-
 type ExerciseItem = WgerExercise & {
   sets: number;
   reps_min: number;
   reps_max: number;
 };
 
-const CATEGORIES: { value: WorkoutCategory; label: string }[] = [
-  { value: "push", label: "Push" },
-  { value: "pull", label: "Pull" },
-  { value: "legs", label: "Legs" },
-  { value: "upper", label: "Upper" },
-  { value: "lower", label: "Lower" },
-  { value: "full_body", label: "Full Body" },
-  { value: "cardio", label: "Cardio" },
-  { value: "other", label: "Other" },
-];
-
-const muscleGroups: MuscleGroup[] = [
-  "Chest", "Back", "Shoulders", "Biceps", "Triceps", "Legs", "Core", "Glutes",
-];
 
 export default function CreatePage() {
   const router = useRouter();
@@ -40,7 +22,6 @@ export default function CreatePage() {
 
   // manual mode
   const [name, setName] = useState("");
-  const [category, setCategory] = useState<WorkoutCategory>("other");
   const [exercises, setExercises] = useState<ExerciseItem[]>([]);
   const [showSearch, setShowSearch] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -51,10 +32,52 @@ export default function CreatePage() {
 
   // ai mode
   const [selected, setSelected] = useState<MuscleGroup[]>([]);
+  const [aiGoal, setAiGoal] = useState("");
+  const [aiDuration, setAiDuration] = useState(45);
+  const [aiLevel, setAiLevel] = useState("intermediate");
+  const [aiGenerating, setAiGenerating] = useState(false);
+
   const toggle = (g: MuscleGroup) =>
     setSelected((prev) =>
       prev.includes(g) ? prev.filter((x) => x !== g) : [...prev, g]
     );
+
+  const generateWorkout = async () => {
+    setAiGenerating(true);
+    try {
+      const res = await fetch("/api/workouts/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          goal: aiGoal,
+          muscles: selected,
+          duration: aiDuration,
+          level: aiLevel,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+
+      setName(data.name ?? "");
+      setExercises(
+        (data.exercises ?? []).map((ex: ExerciseItem) => ({
+          wger_id: 0,
+          name: ex.name,
+          muscle_group: ex.muscle_group,
+          equipment: ex.equipment,
+          category_name: "",
+          sets: ex.sets ?? 3,
+          reps_min: ex.reps_min ?? 8,
+          reps_max: ex.reps_max ?? 12,
+        }))
+      );
+      setAiMode(false);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setAiGenerating(false);
+    }
+  };
 
   // Debounced exercise search
   useEffect(() => {
@@ -147,7 +170,7 @@ export default function CreatePage() {
     // Create workout template
     const { data: template } = await supabase
       .from("workout_templates")
-      .insert({ user_id: user.id, name: name.trim(), category })
+      .insert({ user_id: user.id, name: name.trim() })
       .select("id")
       .single();
 
@@ -209,6 +232,8 @@ export default function CreatePage() {
                 </label>
                 <textarea
                   rows={5}
+                  value={aiGoal}
+                  onChange={(e) => setAiGoal(e.target.value)}
                   placeholder="e.g. 45-min push day, intermediate, focused on upper body..."
                   className="w-full bg-[#111] border border-[#222] rounded-2xl px-4 py-3.5 text-sm text-white placeholder:text-[#333] outline-none resize-none focus:border-[#444] transition-colors"
                 />
@@ -240,8 +265,17 @@ export default function CreatePage() {
                 <label className="text-xs text-[#555] uppercase tracking-widest font-medium block mb-2">
                   Duration
                 </label>
-                <div className="bg-[#111] border border-[#222] rounded-xl px-4 py-3 flex items-center justify-between">
-                  <span className="text-sm">45 min</span>
+                <div className="relative bg-[#111] border border-[#222] rounded-xl px-4 py-3 flex items-center justify-between">
+                  <select
+                    value={aiDuration}
+                    onChange={(e) => setAiDuration(Number(e.target.value))}
+                    className="absolute inset-0 w-full opacity-0 cursor-pointer"
+                  >
+                    {[30, 45, 60, 75, 90].map((d) => (
+                      <option key={d} value={d}>{d} min</option>
+                    ))}
+                  </select>
+                  <span className="text-sm">{aiDuration} min</span>
                   <ChevronDown size={14} className="text-[#444]" />
                 </div>
               </div>
@@ -249,16 +283,33 @@ export default function CreatePage() {
                 <label className="text-xs text-[#555] uppercase tracking-widest font-medium block mb-2">
                   Level
                 </label>
-                <div className="bg-[#111] border border-[#222] rounded-xl px-4 py-3 flex items-center justify-between">
-                  <span className="text-sm">Intermediate</span>
+                <div className="relative bg-[#111] border border-[#222] rounded-xl px-4 py-3 flex items-center justify-between">
+                  <select
+                    value={aiLevel}
+                    onChange={(e) => setAiLevel(e.target.value)}
+                    className="absolute inset-0 w-full opacity-0 cursor-pointer"
+                  >
+                    <option value="beginner">Beginner</option>
+                    <option value="intermediate">Intermediate</option>
+                    <option value="advanced">Advanced</option>
+                  </select>
+                  <span className="text-sm capitalize">{aiLevel}</span>
                   <ChevronDown size={14} className="text-[#444]" />
                 </div>
               </div>
             </div>
 
-            <button className="w-full bg-white text-black font-semibold py-4 rounded-2xl flex items-center justify-center gap-2 hover:bg-neutral-200 transition-colors mt-2">
-              <Sparkles size={16} />
-              Generate Workout
+            <button
+              onClick={generateWorkout}
+              disabled={aiGenerating}
+              className="w-full bg-white text-black font-semibold py-4 rounded-2xl flex items-center justify-center gap-2 hover:bg-neutral-200 transition-colors mt-2 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {aiGenerating ? (
+                <Loader size={16} className="animate-spin" />
+              ) : (
+                <Sparkles size={16} />
+              )}
+              {aiGenerating ? "Generating..." : "Generate Workout"}
             </button>
           </div>
         ) : (
@@ -275,28 +326,6 @@ export default function CreatePage() {
                 placeholder="e.g. Push Day A"
                 className="w-full bg-[#111] border border-[#222] rounded-xl px-4 py-3.5 text-sm text-white placeholder:text-[#333] outline-none focus:border-[#444] transition-colors"
               />
-            </div>
-
-            {/* Category */}
-            <div>
-              <label className="text-xs text-[#555] uppercase tracking-widest font-medium block mb-2">
-                Category
-              </label>
-              <div className="flex flex-wrap gap-2">
-                {CATEGORIES.map((c) => (
-                  <button
-                    key={c.value}
-                    onClick={() => setCategory(c.value)}
-                    className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors border ${
-                      category === c.value
-                        ? "bg-white text-black border-white"
-                        : "border-[#222] text-[#555] hover:border-[#444]"
-                    }`}
-                  >
-                    {c.label}
-                  </button>
-                ))}
-              </div>
             </div>
 
             {/* Exercises */}
