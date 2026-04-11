@@ -23,6 +23,7 @@ export type Database = {
           name: string
           notes: string | null
           user_id: string
+          wger_id: number | null
         }
         Insert: {
           created_at?: string
@@ -32,6 +33,7 @@ export type Database = {
           name: string
           notes?: string | null
           user_id: string
+          wger_id?: number | null
         }
         Update: {
           created_at?: string
@@ -41,6 +43,7 @@ export type Database = {
           name?: string
           notes?: string | null
           user_id?: string
+          wger_id?: number | null
         }
         Relationships: []
       }
