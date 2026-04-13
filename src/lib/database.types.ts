@@ -314,6 +314,7 @@ export type Database = {
         Row: {
           category: Database["public"]["Enums"]["workout_category_type"]
           created_at: string
+          difficulty: Database["public"]["Enums"]["difficulty_type"]
           estimated_duration_min: number | null
           id: string
           is_public: boolean
@@ -324,6 +325,7 @@ export type Database = {
         Insert: {
           category?: Database["public"]["Enums"]["workout_category_type"]
           created_at?: string
+          difficulty?: Database["public"]["Enums"]["difficulty_type"]
           estimated_duration_min?: number | null
           id?: string
           is_public?: boolean
@@ -334,6 +336,7 @@ export type Database = {
         Update: {
           category?: Database["public"]["Enums"]["workout_category_type"]
           created_at?: string
+          difficulty?: Database["public"]["Enums"]["difficulty_type"]
           estimated_duration_min?: number | null
           id?: string
           is_public?: boolean
@@ -352,6 +355,7 @@ export type Database = {
     }
     Enums: {
       activity_level_type: "sedentary" | "light" | "moderate" | "active"
+      difficulty_type: "beginner" | "intermediate" | "advanced"
       equipment_type:
         | "barbell"
         | "dumbbell"
@@ -509,13 +513,14 @@ export type CompositeTypes<
 }
   ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
   : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
-    ? DefaultSchema["CompositeTypes"][CompositeTypeName]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
     : never
 
 export const Constants = {
   public: {
     Enums: {
       activity_level_type: ["sedentary", "light", "moderate", "active"],
+      difficulty_type: ["beginner", "intermediate", "advanced"],
       equipment_type: [
         "barbell",
         "dumbbell",
