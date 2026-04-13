@@ -7,6 +7,10 @@ import BodySilhouette, { MuscleGroup } from "@/components/BodySilhouette";
 import { Sparkles, Plus, ChevronDown, X, Search, Loader } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import type { WgerExercise } from "@/lib/wger";
+import type { Database } from "@/lib/database.types";
+
+type Difficulty = Database["public"]["Enums"]["difficulty_type"];
+
 type ExerciseItem = WgerExercise & {
   sets: number;
   reps_min: number;
@@ -22,12 +26,14 @@ export default function CreatePage() {
 
   // manual mode
   const [name, setName] = useState("");
+  const [difficulty, setDifficulty] = useState<Difficulty>("intermediate");
   const [exercises, setExercises] = useState<ExerciseItem[]>([]);
   const [showSearch, setShowSearch] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<WgerExercise[]>([]);
   const [searching, setSearching] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [isPublic, setIsPublic] = useState(false);
   const searchRef = useRef<HTMLDivElement>(null);
 
   // ai mode
@@ -59,6 +65,7 @@ export default function CreatePage() {
       if (!res.ok) throw new Error(data.error);
 
       setName(data.name ?? "");
+      setDifficulty(aiLevel as Difficulty);
       setExercises(
         (data.exercises ?? []).map((ex: ExerciseItem) => ({
           wger_id: 0,
@@ -167,10 +174,14 @@ export default function CreatePage() {
       }
     }
 
+    // Calculate estimated duration: total sets × 2.5 min, rounded to nearest 5
+    const totalSets = exercises.reduce((sum, ex) => sum + ex.sets, 0);
+    const estimated_duration_min = Math.max(5, Math.round((totalSets * 2.5) / 5) * 5);
+
     // Create workout template
     const { data: template } = await supabase
       .from("workout_templates")
-      .insert({ user_id: user.id, name: name.trim() })
+      .insert({ user_id: user.id, name: name.trim(), difficulty, estimated_duration_min, is_public: isPublic })
       .select("id")
       .single();
 
@@ -328,12 +339,41 @@ export default function CreatePage() {
               />
             </div>
 
-            {/* Exercises */}
+            {/* Difficulty */}
             <div>
               <label className="text-xs text-[#555] uppercase tracking-widest font-medium block mb-2">
-                Exercises
+                Difficulty
               </label>
-              <div className="flex flex-col gap-2">
+              <div className="flex gap-2">
+                {(["beginner", "intermediate", "advanced"] as Difficulty[]).map((d) => (
+                  <button
+                    key={d}
+                    onClick={() => setDifficulty(d)}
+                    className={`flex-1 py-2 rounded-xl text-xs font-medium transition-colors border capitalize ${
+                      difficulty === d
+                        ? "bg-white text-black border-white"
+                        : "border-[#222] text-[#555] hover:border-[#444]"
+                    }`}
+                  >
+                    {d}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Exercises */}
+            <div>
+              <div className="flex items-center justify-between mb-2">
+                <label className="text-xs text-[#555] uppercase tracking-widest font-medium">
+                  Exercises
+                </label>
+                {exercises.length > 0 && (
+                  <span className="flex items-center gap-1 bg-[#111] border border-[#222] rounded-full px-3 py-1 text-sm font-medium text-white">
+                    ~{Math.max(5, Math.round((exercises.reduce((s, e) => s + e.sets, 0) * 2.5) / 5) * 5)} min
+                  </span>
+                )}
+              </div>
+              <div className="flex flex-col gap-2 mt-0">
                 {exercises.map((ex, i) => (
                   <div
                     key={i}
@@ -442,6 +482,20 @@ export default function CreatePage() {
                 </div>
               </div>
             </div>
+
+            {/* Share toggle */}
+            <button
+              onClick={() => setIsPublic((v) => !v)}
+              className="flex items-center justify-between w-full bg-[#111] border border-[#222] rounded-xl px-4 py-3.5"
+            >
+              <div>
+                <p className="text-sm font-medium text-left">Share with community</p>
+                <p className="text-xs text-[#555] text-left mt-0.5">Others can find and clone this workout</p>
+              </div>
+              <div className={`w-11 h-6 rounded-full transition-colors flex-shrink-0 flex items-center px-0.5 ${isPublic ? "bg-white" : "bg-[#333]"}`}>
+                <div className={`w-5 h-5 rounded-full transition-transform ${isPublic ? "translate-x-5 bg-black" : "translate-x-0 bg-[#666]"}`} />
+              </div>
+            </button>
 
             <button
               onClick={saveWorkout}
