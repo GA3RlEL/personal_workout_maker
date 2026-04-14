@@ -75,7 +75,8 @@ export default function OnboardingPage() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) { router.push("/login"); return; }
 
-      const { error } = await supabase.from("profiles").update({
+      const { error } = await supabase.from("profiles").upsert({
+        id: user.id,
         first_name: form.firstName.trim() || null,
         last_name: form.lastName.trim() || null,
         age: Number(form.age),
@@ -85,7 +86,8 @@ export default function OnboardingPage() {
         activity_level: form.activity || null,
         goal: form.goal || null,
         onboarding_completed: true,
-      }).eq("id", user.id);
+        updated_at: new Date().toISOString(),
+      });
 
       if (error) {
         setError("Failed to save your data. Please try again.");

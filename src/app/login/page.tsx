@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { Eye, EyeOff, Dumbbell } from "lucide-react";
+import { Eye, EyeOff, Dumbbell, Mail } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 
 type Tab = "login" | "register";
@@ -10,11 +10,17 @@ type Tab = "login" | "register";
 export default function LoginPage() {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>("login");
+  const [accountDeleted, setAccountDeleted] = useState(false);
+
+  useEffect(() => {
+    setAccountDeleted(new URLSearchParams(window.location.search).get("deleted") === "1");
+  }, []);
   const [showLoginPassword, setShowLoginPassword] = useState(false);
   const [showRegisterPassword, setShowRegisterPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [registered, setRegistered] = useState<string | null>(null);
 
   const [loginForm, setLoginForm] = useState({ email: "", password: "" });
   const [registerForm, setRegisterForm] = useState({
@@ -23,19 +29,32 @@ export default function LoginPage() {
     confirm: "",
   });
 
-  const handleLogin = async (e: React.FormEvent) => {
+  const friendlyError = (msg: string): string => {
+    const m = msg.toLowerCase();
+    if (m.includes("invalid login credentials") || m.includes("invalid credentials") || m.includes("email not confirmed"))
+      return "Incorrect email or password.";
+    if (m.includes("email already") || m.includes("already registered") || m.includes("user already exists"))
+      return "An account with this email already exists.";
+    if (m.includes("rate limit") || m.includes("too many"))
+      return "Too many attempts. Please wait a moment and try again.";
+    if (m.includes("network") || m.includes("fetch"))
+      return "Connection error. Check your internet and try again.";
+    return msg;
+  };
+
+  const handleLogin = async (e: React.SyntheticEvent) => {
     e.preventDefault();
     setError(null);
     setLoading(true);
 
     try {
-      const { data, error } = await supabase.auth.signInWithPassword({
+      const { error } = await supabase.auth.signInWithPassword({
         email: loginForm.email,
         password: loginForm.password,
       });
 
       if (error) {
-        setError(error.message);
+        setError(friendlyError(error.message));
         return;
       }
 
@@ -45,7 +64,7 @@ export default function LoginPage() {
     }
   };
 
-  const handleRegister = async (e: React.FormEvent) => {
+  const handleRegister = async (e: React.SyntheticEvent) => {
     e.preventDefault();
     setError(null);
 
@@ -61,17 +80,25 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      const { error } = await supabase.auth.signUp({
+      const { data, error } = await supabase.auth.signUp({
         email: registerForm.email,
         password: registerForm.password,
+        options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
       });
 
       if (error) {
-        setError(error.message);
+        setError(friendlyError(error.message));
         return;
       }
 
-      router.push("/onboarding");
+      // Supabase returns 200 with empty identities when email already exists
+      // (prevents email enumeration but we still want to inform the user)
+      if (data.user && data.user.identities?.length === 0) {
+        setError("An account with this email already exists. Try logging in.");
+        return;
+      }
+
+      setRegistered(registerForm.email);
     } finally {
       setLoading(false);
     }
@@ -88,8 +115,31 @@ export default function LoginPage() {
         <p className="text-[#555] text-sm mt-1">Track. Progress. Dominate.</p>
       </div>
 
+      {accountDeleted && (
+        <div className="w-full max-w-sm mb-4 px-4 py-3 bg-[#111] border border-[#222] rounded-xl text-[#888] text-sm text-center">
+          Your account has been deleted.
+        </div>
+      )}
+
       {/* Card */}
       <div className="w-full max-w-sm bg-[#111] border border-[#222] rounded-2xl p-6">
+        {registered ? (
+          <div className="flex flex-col items-center text-center py-4">
+            <div className="w-12 h-12 rounded-2xl bg-white/10 flex items-center justify-center mb-4">
+              <Mail className="w-6 h-6 text-white" />
+            </div>
+            <h2 className="text-lg font-semibold mb-2">Check your inbox</h2>
+            <p className="text-sm text-[#555] mb-1">We sent a confirmation link to</p>
+            <p className="text-sm text-white font-medium mb-6">{registered}</p>
+            <p className="text-xs text-[#444]">Click the link in the email to activate your account, then log in.</p>
+            <button
+              onClick={() => { setRegistered(null); setTab("login"); }}
+              className="mt-6 text-xs text-[#555] hover:text-white transition-colors underline underline-offset-2"
+            >
+              Back to log in
+            </button>
+          </div>
+        ) : (<>
         {/* Tab switcher */}
         <div className="flex bg-[#0a0a0a] border border-[#222] rounded-xl p-1 mb-6">
           <button
@@ -125,9 +175,9 @@ export default function LoginPage() {
                 type="email"
                 placeholder="you@example.com"
                 value={loginForm.email}
-                onChange={(e) => setLoginForm((f) => ({ ...f, email: e.target.value }))}
+                onChange={(e) => { setLoginForm((f) => ({ ...f, email: e.target.value })); setError(null); }}
                 required
-                className="bg-[#0a0a0a] border border-[#222] rounded-xl px-4 py-3 text-white text-sm placeholder:text-[#555] focus:outline-none focus:border-[#444] transition-colors"
+                className={`bg-[#0a0a0a] border rounded-xl px-4 py-3 text-white text-sm placeholder:text-[#555] focus:outline-none transition-colors ${error ? "border-red-500/50 focus:border-red-500" : "border-[#222] focus:border-[#444]"}`}
               />
             </div>
 
@@ -138,9 +188,9 @@ export default function LoginPage() {
                   type={showLoginPassword ? "text" : "password"}
                   placeholder="••••••••"
                   value={loginForm.password}
-                  onChange={(e) => setLoginForm((f) => ({ ...f, password: e.target.value }))}
+                  onChange={(e) => { setLoginForm((f) => ({ ...f, password: e.target.value })); setError(null); }}
                   required
-                  className="w-full bg-[#0a0a0a] border border-[#222] rounded-xl px-4 py-3 pr-12 text-white text-sm placeholder:text-[#555] focus:outline-none focus:border-[#444] transition-colors"
+                  className={`w-full bg-[#0a0a0a] border rounded-xl px-4 py-3 pr-12 text-white text-sm placeholder:text-[#555] focus:outline-none transition-colors ${error ? "border-red-500/50 focus:border-red-500" : "border-[#222] focus:border-[#444]"}`}
                 />
                 <button
                   type="button"
@@ -232,6 +282,7 @@ export default function LoginPage() {
             </button>
           </form>
         )}
+        </>)}
       </div>
 
       <p className="text-[#555] text-xs mt-6 text-center max-w-xs">

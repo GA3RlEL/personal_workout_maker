@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import AppShell from "@/components/AppShell";
-import { ChevronLeft, Save, Armchair, Footprints, Bike, Dumbbell, TrendingDown, Minus, TrendingUp, User, UserRound, Users } from "lucide-react";
+import { ChevronLeft, Save, Armchair, Footprints, Bike, Dumbbell, TrendingDown, Minus, TrendingUp, User, UserRound, Users, Trash2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import type { Database } from "@/lib/database.types";
 
@@ -49,6 +49,7 @@ export default function EditProfilePage() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
 
@@ -128,6 +129,19 @@ export default function EditProfilePage() {
     }
 
     setSaving(false);
+  };
+
+  const handleDeleteAccount = async () => {
+    if (!confirm("Are you sure you want to delete your account? This cannot be undone.")) return;
+    setDeleting(true);
+    const res = await fetch("/api/account/delete", { method: "DELETE" });
+    if (res.ok) {
+      await supabase.auth.signOut();
+      router.push("/login?deleted=1");
+    } else {
+      setError("Failed to delete account. Please try again.");
+      setDeleting(false);
+    }
   };
 
   if (loading) {
@@ -327,10 +341,20 @@ export default function EditProfilePage() {
         <button
           onClick={handleSave}
           disabled={saving || hasErrors}
-          className="w-full bg-white text-black font-semibold py-4 rounded-2xl hover:bg-neutral-200 transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 mt-2 mb-4"
+          className="w-full bg-white text-black font-semibold py-4 rounded-2xl hover:bg-neutral-200 transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 mt-2 mb-3"
         >
           <Save className="w-4 h-4" />
           {saving ? "Saving…" : "Save changes"}
+        </button>
+
+        {/* Delete account */}
+        <button
+          onClick={handleDeleteAccount}
+          disabled={deleting}
+          className="w-full flex items-center justify-center gap-2 py-3.5 rounded-full bg-red-900/20 border border-red-900/50 text-red-500 text-sm font-medium hover:bg-red-900/30 transition-colors disabled:opacity-50 mb-4"
+        >
+          <Trash2 size={14} />
+          {deleting ? "Deleting…" : "Delete account"}
         </button>
       </div>
     </AppShell>
